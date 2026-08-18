@@ -100,7 +100,7 @@
                           <object class="AdwHeaderBar">
                             <property name="title-widget">
                               <object class="AdwWindowTitle">
-                                <property name="title" translatable="yes">Folders</property>
+                                <property name="title" translatable="yes">Explorer</property>
                               </object>
                             </property>
                             <child type="start">
@@ -139,15 +139,11 @@
                       <object class="AdwToolbarView">
                         <child type="top">
                           <object class="AdwHeaderBar" id="titlebar">
-                            <property name="title-widget">
-                              <object class="AdwWindowTitle">
-                                <property name="title" translatable="yes">Snapshots</property>
-                              </object>
-                            </property>
+                            <property name="show-title">0</property>
                             <child type="start">
                               <object class="GtkToggleButton" id="show_sidebar_button">
                                 <property name="icon-name">sidebar-show-symbolic</property>
-                                <property name="tooltip-text" translatable="yes">Show Folders</property>
+                                <property name="tooltip-text" translatable="yes">Show Explorer</property>
                                 <property name="visible">False</property>
                                 <property name="active" bind-source="view" bind-property="show-sidebar" bind-flags="sync-create|bidirectional"/>
                               </object>
