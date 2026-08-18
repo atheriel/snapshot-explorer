@@ -19,6 +19,9 @@ class SnapshotPane : Gtk.Box {
 	[GtkChild] private unowned Gtk.ListBox earlier_this_week;
 	[GtkChild] private unowned Gtk.ListBox earlier_this_year;
 	[GtkChild] private unowned Gtk.ListBox previous_years;
+	[GtkChild] private unowned Gtk.Image icon;
+	[GtkChild] private unowned Gtk.Label location;
+	[GtkChild] private unowned Gtk.Label count;
 	private FileManager1? fm = null;
 	private Cancellable? current = null;
 	private string? path = null;
@@ -74,11 +77,11 @@ class SnapshotPane : Gtk.Box {
 			return true;
 		}
 
-		FileInfo? info;
+		FileInfo info;
 		try {
 			info = yield File.new_for_path ((!) path).
 				query_info_async (
-					FileAttribute.STANDARD_TYPE,
+					"standard::type,metadata::custom-icon,metadata::custom-icon-name,standard::icon,standard::display-name",
 					FileQueryInfoFlags.NONE,
 					Priority.DEFAULT,
 					cancellable
@@ -94,6 +97,25 @@ class SnapshotPane : Gtk.Box {
 		if (!is_current (cancellable)) {
 			return false;
 		}
+
+		// Show custom file icons or fall back to the "system" icon for a
+		// given file.
+		var custom_icon = info.get_attribute_string ("metadata::custom-icon");
+		var custom_icon_name = info.get_attribute_string ("metadata::custom-icon-name");
+		var system_icon = info.get_icon ();
+		if (custom_icon != null) {
+			icon.set_from_gicon (new FileIcon (File.new_for_uri ((!) custom_icon)));
+		} else if (custom_icon_name != null) {
+			icon.set_from_icon_name (custom_icon_name);
+		} else if (system_icon != null) {
+			icon.set_from_gicon ((!) system_icon);
+		} else {
+			icon.set_from_icon_name ("folder");
+		}
+
+		location.label = info.get_display_name ();
+		count.label = ngettext ("%u snapshot", "%u snapshots", entries.length ()).
+			printf (entries.length ());
 
 		clear_snapshots ();
 
