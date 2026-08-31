@@ -112,7 +112,12 @@ namespace SnapshotExplorer {
 					);
 					return false;
 				}
-				navigate_to((!) path);
+				// Avoid re-entrancy issues when changing the tree model while
+				// GTK is dispatching the drop signal.
+				Idle.add (() => {
+					navigate_to ((!) path);
+					return Source.REMOVE;
+				});
 				return true;
 			});
 			stack.add_controller (drop_target);
@@ -214,6 +219,15 @@ namespace SnapshotExplorer {
 			show_snapshots (path, is_dataset ? Fs.Type.ZFS : Fs.Type.UNKNOWN);
 			stack.visible_child_name = "main";
 
+			// Wait for the list model changes above to be reflected in the
+			// list box before walking its rows.
+			Idle.add (() => {
+				select_path (path, is_dataset);
+				return Source.REMOVE;
+			});
+		}
+
+		private void select_path (string path, bool is_dataset) {
 			// Ensure that the entry is selected and any ancestors are expanded.
 			bool expanded = false;
 			do {
@@ -232,7 +246,7 @@ namespace SnapshotExplorer {
 						folders.select_row ((!) row);
 						return;
 					}
-					if (folder.type != Fs.Type.ZFS ||
+					if (!is_dataset || folder.type != Fs.Type.ZFS ||
 						!is_path_below (folder.path, path) ||
 						expander.list_row.expanded) {
 						continue;
