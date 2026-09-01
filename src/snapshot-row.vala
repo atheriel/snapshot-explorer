@@ -18,6 +18,9 @@ class SnapshotRow : Adw.ActionRow {
 	construct {
 		title = entry.timestamp ().display;
 		subtitle = entry.name;
+		browse.tooltip_text = info.get_file_type () == FileType.DIRECTORY ?
+			_("Open Folder at Snapshot") :
+			_("Open Parent Folder at Snapshot");
 		activatable_widget = browse;
 	}
 }

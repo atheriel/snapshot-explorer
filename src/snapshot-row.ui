@@ -21,7 +21,6 @@
         <child>
           <object class="GtkButton" id="browse">
             <property name="icon-name">folder-symbolic</property>
-            <property name="tooltip-text" translatable="yes">Browse in file manager</property>
           </object>
         </child>
       </object>
