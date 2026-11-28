@@ -16,32 +16,36 @@ namespace Zfs {
 		if (sandboxed ()) {
 			argv = {
 				"flatpak-spawn", "--host", "zfs", "list", "-Hp", "-t",
-				"filesystem", "-o", "mountpoint,canmount,mounted", "-s",
+				"filesystem", "-o", "name,mountpoint,canmount,mounted", "-s",
 				"mountpoint"
 			};
 		} else {
 			argv = {
 				"zfs", "list", "-Hp", "-t", "filesystem", "-o",
-				"mountpoint,canmount,mounted", "-s", "mountpoint"
+				"name,mountpoint,canmount,mounted", "-s", "mountpoint"
 			};
 		}
+		var hidden = hidden_datasets ();
 		var mountpoints = new List<string> ();
 		try {
 			var code = yield exec_and_stream (argv, null, (line) => {
 				string[] columns = line.split("\t");
-				if (columns.length != 3) {
+				if (columns.length != 4) {
 					throw malformed_output_error ("zfs list");
 				}
-				if (columns[0].ascii_casecmp ("none") == 0) {
+				if (columns[1].ascii_casecmp ("none") == 0) {
 					return;
 				}
-				if (columns[1].ascii_casecmp ("off") == 0) {
+				if (columns[2].ascii_casecmp ("off") == 0) {
 					return;
 				}
-				if (columns[2].ascii_casecmp ("no") == 0) {
+				if (columns[3].ascii_casecmp ("no") == 0) {
 					return;
 				}
-				mountpoints.append (columns[0]);
+				if (is_hidden (columns[0], hidden) || is_hidden (columns[1], hidden)) {
+					return;
+				}
+				mountpoints.append (columns[1]);
 			});
 			if (code != 0) {
 				throw command_failed_error ("zfs list", code);
@@ -55,6 +59,28 @@ namespace Zfs {
 		}
 
 		return tree_from_list ((owned) mountpoints);
+	}
+
+	private string[] hidden_datasets () {
+		// Useful for screenshots.
+		var value = Environment.get_variable ("SNAPSHOT_EXPLORER_DEBUG_HIDE");
+		if (value == null) {
+			return {};
+		}
+		return ((!) value).split_set (" \t\n");
+	}
+
+	private bool is_hidden (string name, string[] hidden) {
+		foreach (unowned var h in hidden) {
+			if (h == "") {
+				continue;
+			}
+			var prefix = h.has_suffix ("/") ? h : h + "/";
+			if (name == h || name.has_prefix (prefix)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/* This translates a list of paths that might represent ZFS datasets, e.g.
