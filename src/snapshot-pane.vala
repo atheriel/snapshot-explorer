@@ -120,16 +120,8 @@ class SnapshotPane : Gtk.Box {
 		entries.@foreach ((e) => {
 			Fs.Snapshot entry = (!) e;
 			var row = new SnapshotRow (entry, (!) info);
-			row.browse.clicked.connect(() => {
-				try {
-					if (row.info.get_file_type () == FileType.DIRECTORY) {
-						fm?.show_folders({ row.entry.uri }, "");
-					} else {
-						fm?.show_items({ row.entry.uri }, "");
-					}
-				} catch (Error e) {
-					error_occurred (e);
-				};
+			row.browse.clicked.connect (() => {
+				browse.begin (row);
 			});
 			switch (entry.timestamp ().range) {
 			case Fs.Snapshot.AgeRange.TODAY:
@@ -184,6 +176,22 @@ class SnapshotPane : Gtk.Box {
 		earlier_this_week_section.visible = false;
 		earlier_this_year_section.visible = false;
 		previous_years_section.visible = false;
+	}
+
+	private async void browse (SnapshotRow row) {
+		if (fm == null) {
+			return;
+		}
+
+		try {
+			if (row.info.get_file_type () == FileType.DIRECTORY) {
+				yield ((!) fm).show_folders ({ row.entry.uri }, "");
+			} else {
+				yield ((!) fm).show_items ({ row.entry.uri }, "");
+			}
+		} catch (Error e) {
+			error_occurred (e);
+		}
 	}
 
 	private async void start_bus () {

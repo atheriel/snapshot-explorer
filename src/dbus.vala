@@ -11,10 +11,10 @@
  */
 [DBus (name = "org.freedesktop.FileManager1")]
 interface FileManager1 : Object {
-	public abstract void show_folders (string[] uris, string startup_id)
+	public abstract async void show_folders (string[] uris, string startup_id)
 		throws IOError, DBusError;
-	public abstract void show_items (string[] uris, string startup_id)
+	public abstract async void show_items (string[] uris, string startup_id)
 		throws IOError, DBusError;
-	public abstract void show_item_properties (string[] uris, string startup_id)
+	public abstract async void show_item_properties (string[] uris, string startup_id)
 		throws IOError, DBusError;
 }
