@@ -23,14 +23,8 @@ class SnapshotPane : Gtk.Box {
 	private Cancellable? current = null;
 	private string? path = null;
 	private Fs.Type fs_type = Fs.Type.UNKNOWN;
-	private bool bus_initialised = false;
 
 	public signal void error_occurred (Error error);
-	private signal void bus_start_finished ();
-
-	construct {
-		start_bus.begin ();
-	}
 
 	public async void set_path (string? path, Fs.Type fs_type) {
 		this.path = path?.dup ();
@@ -79,20 +73,6 @@ class SnapshotPane : Gtk.Box {
 			show_page ("no-snapshots", cancellable);
 			return true;
 		}
-
-		if (!bus_initialised) {
-			ulong handler_id = 0;
-			handler_id = bus_start_finished.connect (() => {
-				SignalHandler.disconnect (this, handler_id);
-				refresh.callback ();
-			});
-			yield;
-		}
-
-		if (!is_current (cancellable)) {
-			return false;
-		}
-
 
 		FileInfo? info;
 		try {
@@ -179,33 +159,34 @@ class SnapshotPane : Gtk.Box {
 	}
 
 	private async void browse (SnapshotRow row) {
-		if (fm == null) {
-			return;
-		}
-
 		try {
+			var fm = yield file_manager ();
 			if (row.info.get_file_type () == FileType.DIRECTORY) {
-				yield ((!) fm).show_folders ({ row.entry.uri }, "");
+				yield fm.show_folders ({ row.entry.uri }, "");
 			} else {
-				yield ((!) fm).show_items ({ row.entry.uri }, "");
+				yield fm.show_items ({ row.entry.uri }, "");
 			}
 		} catch (Error e) {
-			error_occurred (e);
+			error_occurred (
+				new IOError.FAILED (
+					_("Failed to open the file manager: %s"), e.message
+				)
+			);
 		}
 	}
 
-	private async void start_bus () {
-		try {
+	private async FileManager1 file_manager () throws IOError {
+		if (fm == null) {
+			// The interface has no properties or signals, so don't ask the
+			// file manager for them.
 			fm = yield Bus.get_proxy (
 				BusType.SESSION,
 				"org.freedesktop.FileManager1",
-				"/org/freedesktop/FileManager1"
+				"/org/freedesktop/FileManager1",
+				DBusProxyFlags.DO_NOT_LOAD_PROPERTIES |
+				DBusProxyFlags.DO_NOT_CONNECT_SIGNALS
 			);
-		} catch (IOError e) {
-			print ("failed to connect to dbus: %s", e.message);
 		}
-
-		bus_initialised = true;
-		bus_start_finished ();
+		return (!) fm;
 	}
 }
