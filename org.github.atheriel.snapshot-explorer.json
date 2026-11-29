@@ -30,7 +30,7 @@
             "name" : "snapshot-explorer",
             "config-opts": [
                 "-Dflatpak=true",
-                "-Denable-nautilus-extension=false"
+                "-Dnautilus-extension=disabled"
             ],
             "builddir" : true,
             "buildsystem" : "meson",

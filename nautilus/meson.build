@@ -5,11 +5,15 @@ extension_sources = [
   'zfs.vala',
 ]
 
-extension_dep = dependency('libnautilus-extension', version: '>= 3.0.0')
-extension_deps = [
-  extension_dep,
-  dependency('gtk+-3.0', version: '>= 3.22'),
-]
+extension_dep = dependency(
+  'libnautilus-extension', version: '>= 3.0.0', required: nautilus_feature
+)
+gtk3_dep = dependency('gtk+-3.0', version: '>= 3.22', required: nautilus_feature)
+if not extension_dep.found() or not gtk3_dep.found()
+  subdir_done()
+endif
+
+extension_deps = [extension_dep, gtk3_dep]
 
 extension_dir = extension_dep.get_variable(pkgconfig: 'extensiondir')
 

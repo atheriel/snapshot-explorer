@@ -50,9 +50,11 @@ subdir('data')
 subdir('src')
 subdir('po')
 
-if get_option('enable-nautilus-extension') and get_option('flatpak')
-  warning('The Nautilus extension cannot run under Flatpak, skipping.')
-elif get_option('enable-nautilus-extension')
+nautilus_feature = get_option('nautilus-extension')
+if get_option('flatpak') and nautilus_feature.enabled()
+  error('The Nautilus extension cannot run under Flatpak.')
+endif
+if not get_option('flatpak') and not nautilus_feature.disabled()
   subdir('nautilus')
 endif
 

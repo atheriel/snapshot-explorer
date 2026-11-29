@@ -56,8 +56,8 @@ new `build` directory to build:
     cd build
     ninja
 
-You can pass `-Denable-nautilus-extension=false` to `meson` to disable building
-the Nautilus extension.
+The Nautilus extension is built by default if its dependencies are found. Pass
+ `-Dnautilus-extension=disabled` to `meson` to explicitly disable it.
 
 To install the application and possibly the extension, use `ninja install`, then
 execute `snapshot-explorer`:
